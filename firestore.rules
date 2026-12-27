@@ -1,0 +1,475 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Global Hardened Primitives ===
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    function isValidHttpsOrEmpty(val) {
+      return val is string && val.size() <= 1000 && (val.size() == 0 || val.matches('^https://.*'));
+    }
+
+    // === Validation Blueprints (Pillar 2: Anti-Update-Gap) ===
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'photoUrl', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && (!('photoUrl' in data) || isValidHttpsOrEmpty(data.photoUrl))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCollectionItem(data, userId, pinDocId) {
+      return data.keys().hasAll(['ownerId', 'pinId', 'statuses', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'pinId', 'statuses', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.pinId is string && data.pinId == pinDocId && isValidId(data.pinId)
+        && data.statuses is list
+        && data.statuses.size() >= 1 && data.statuses.size() <= 3
+        && data.statuses.hasOnly(['owned', 'trader', 'iso'])
+        && data.statuses[0] is string
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPinBoard(data, userId, boardId) {
+      return data.keys().hasAll(['ownerId', 'id', 'name', 'description', 'theme', 'pinIds', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'id', 'name', 'description', 'theme', 'pinIds', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.id is string && data.id == boardId && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.description is string && data.description.size() <= 300
+        && data.theme is string && data.theme in ['cork', 'obsidian', 'velvet', 'slate']
+        && data.pinIds is list && data.pinIds.size() <= 200
+        && (data.pinIds.size() == 0 || (data.pinIds[0] is string && data.pinIds[0].size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomPin(data, userId, pinId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'pinNumber', 'pinventoryCode', 'title', 'category',
+          'manufacturer', 'approvedForParkTrading', 'setName', 'seriesWave',
+          'releaseDate', 'releaseYear', 'editionType', 'rarity', 'park',
+          'movieOrShow', 'characters', 'originalRetailPrice', 'currentResellLow',
+          'currentResellHigh', 'lastSoldPrice', 'historySummary', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'pinNumber', 'pinventoryCode', 'title', 'category',
+          'manufacturer', 'approvedForParkTrading', 'setName', 'seriesWave',
+          'releaseDate', 'releaseYear', 'editionType', 'rarity', 'park',
+          'movieOrShow', 'characters', 'originalRetailPrice', 'currentResellLow',
+          'currentResellHigh', 'lastSoldPrice', 'historySummary', 'imageUrl',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.id is string && data.id == pinId && isValidId(data.id)
+        && data.pinNumber is string && data.pinNumber.size() <= 64
+        && data.pinventoryCode is string && data.pinventoryCode.size() <= 64
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.category is string && data.category in ['official', 'third_party']
+        && data.manufacturer is string && data.manufacturer.size() <= 100
+        && data.approvedForParkTrading is bool
+        && data.setName is string && data.setName.size() <= 140
+        && data.seriesWave is string && data.seriesWave.size() <= 100
+        && data.releaseDate is string && data.releaseDate.size() <= 40
+        && data.releaseYear is number && data.releaseYear >= 1920 && data.releaseYear <= 2100
+        && data.editionType is string && data.editionType.size() <= 80
+        && data.rarity is string && data.rarity in ['Common', 'Uncommon', 'Rare', 'Very Rare', 'Grail']
+        && data.park is string && data.park.size() <= 100
+        && data.movieOrShow is string && data.movieOrShow.size() <= 120
+        && data.characters is list && data.characters.size() <= 12
+        && (data.characters.size() == 0 || (data.characters[0] is string && data.characters[0].size() <= 80))
+        && data.originalRetailPrice is number && data.originalRetailPrice >= 0 && data.originalRetailPrice <= 100000
+        && data.currentResellLow is number && data.currentResellLow >= 0 && data.currentResellLow <= 100000
+        && data.currentResellHigh is number && data.currentResellHigh >= 0 && data.currentResellHigh <= 100000
+        && data.lastSoldPrice is number && data.lastSoldPrice >= 0 && data.lastSoldPrice <= 100000
+        && data.historySummary is string && data.historySummary.size() <= 600
+        && (!('imageUrl' in data) || isValidHttpsOrEmpty(data.imageUrl))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityPin(data, pinId) {
+      return data.keys().hasAll([
+          'contributorId', 'id', 'pinNumber', 'pinventoryCode', 'title', 'category',
+          'manufacturer', 'approvedForParkTrading', 'setName', 'seriesWave',
+          'releaseDate', 'releaseYear', 'editionType', 'rarity', 'park',
+          'movieOrShow', 'characters', 'originalRetailPrice', 'currentResellLow',
+          'currentResellHigh', 'lastSoldPrice', 'historySummary', 'imageUrl',
+          'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'contributorId', 'id', 'pinNumber', 'pinventoryCode', 'title', 'category',
+          'manufacturer', 'approvedForParkTrading', 'setName', 'seriesWave',
+          'releaseDate', 'releaseYear', 'editionType', 'rarity', 'park',
+          'movieOrShow', 'characters', 'originalRetailPrice', 'currentResellLow',
+          'currentResellHigh', 'lastSoldPrice', 'historySummary', 'imageUrl',
+          'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.contributorId is string && isValidId(data.contributorId)
+        && data.id is string && data.id == pinId && isValidId(data.id)
+        && data.pinNumber is string && data.pinNumber.size() <= 64
+        && data.pinventoryCode is string && data.pinventoryCode.size() <= 64
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.category is string && data.category in ['official', 'third_party']
+        && data.manufacturer is string && data.manufacturer.size() <= 100
+        && data.approvedForParkTrading is bool
+        && data.setName is string && data.setName.size() <= 140
+        && data.seriesWave is string && data.seriesWave.size() <= 100
+        && data.releaseDate is string && data.releaseDate.size() <= 40
+        && data.releaseYear is number && data.releaseYear >= 1920 && data.releaseYear <= 2100
+        && data.editionType is string && data.editionType.size() <= 80
+        && data.rarity is string && data.rarity in ['Common', 'Uncommon', 'Rare', 'Very Rare', 'Grail']
+        && data.park is string && data.park.size() <= 100
+        && data.movieOrShow is string && data.movieOrShow.size() <= 120
+        && data.characters is list && data.characters.size() <= 12
+        && (data.characters.size() == 0 || (data.characters[0] is string && data.characters[0].size() <= 80))
+        && data.originalRetailPrice is number && data.originalRetailPrice >= 0 && data.originalRetailPrice <= 100000
+        && data.currentResellLow is number && data.currentResellLow >= 0 && data.currentResellLow <= 100000
+        && data.currentResellHigh is number && data.currentResellHigh >= 0 && data.currentResellHigh <= 100000
+        && data.lastSoldPrice is number && data.lastSoldPrice >= 0 && data.lastSoldPrice <= 100000
+        && data.historySummary is string && data.historySummary.size() <= 600
+        && isValidHttpsOrEmpty(data.imageUrl)
+        && data.visibility is string && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScanHistory(data, userId, scanId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'mode', 'verdict', 'confidence', 'pinName', 'pinNumber',
+          'setName', 'franchise', 'parkOrOrigin', 'releaseDate', 'editionSize',
+          'rarity', 'estimatedRetailPrice', 'estimatedResellRange', 'estimatedLastSold',
+          'summary', 'historyNotes', 'scannedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'mode', 'verdict', 'confidence', 'pinName', 'pinNumber',
+          'setName', 'franchise', 'parkOrOrigin', 'releaseDate', 'editionSize',
+          'rarity', 'estimatedRetailPrice', 'estimatedResellRange', 'estimatedLastSold',
+          'summary', 'historyNotes', 'scannedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.id is string && data.id == scanId && isValidId(data.id)
+        && data.mode is string && data.mode in ['live', 'photo']
+        && data.verdict is string && data.verdict in ['authentic', 'suspicious', 'likely_fake', 'uncertain']
+        && data.confidence is number && data.confidence >= 0 && data.confidence <= 100
+        && data.pinName is string && data.pinName.size() <= 180
+        && data.pinNumber is string && data.pinNumber.size() <= 64
+        && data.setName is string && data.setName.size() <= 140
+        && data.franchise is string && data.franchise.size() <= 120
+        && data.parkOrOrigin is string && data.parkOrOrigin.size() <= 100
+        && data.releaseDate is string && data.releaseDate.size() <= 40
+        && data.editionSize is string && data.editionSize.size() <= 80
+        && data.rarity is string && data.rarity.size() <= 40
+        && data.estimatedRetailPrice is string && data.estimatedRetailPrice.size() <= 40
+        && data.estimatedResellRange is string && data.estimatedResellRange.size() <= 60
+        && data.estimatedLastSold is string && data.estimatedLastSold.size() <= 40
+        && data.summary is string && data.summary.size() <= 600
+        && data.historyNotes is string && data.historyNotes.size() <= 600
+        && data.scannedAt is string && data.scannedAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEventRsvp(data, userId, eventId) {
+      return data.keys().hasAll(['ownerId', 'eventId', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'eventId', 'status', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.eventId is string && data.eventId == eventId && isValidId(data.eventId)
+        && data.status is string && data.status in ['going', 'interested']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomEvent(data, userId, eventId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'title', 'host', 'dateISO', 'displayDate', 'dayOfWeek',
+          'time', 'location', 'country', 'eventType', 'description',
+          'accentColor', 'initials', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'title', 'host', 'dateISO', 'displayDate', 'dayOfWeek',
+          'time', 'location', 'country', 'eventType', 'description',
+          'accentColor', 'initials', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.id is string && data.id == eventId && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.host is string && data.host.size() <= 100
+        && data.dateISO is string && data.dateISO.size() <= 32
+        && data.displayDate is string && data.displayDate.size() <= 60
+        && data.dayOfWeek is string && data.dayOfWeek.size() <= 24
+        && data.time is string && data.time.size() <= 60
+        && data.location is string && data.location.size() <= 180
+        && data.country is string && data.country in ['US', 'INTL']
+        && data.eventType is string && data.eventType in ['Trading Meet', 'Convention', 'Park Release', 'Online Swap']
+        && data.description is string && data.description.size() <= 500
+        && data.accentColor is string && data.accentColor.size() <= 24
+        && data.initials is string && data.initials.size() <= 8
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // === Collection Match Blocks ===
+
+    // Shared community pin catalog (non-PII catalog metadata + verified cutout/official HTTPS URL)
+    match /communityPins/{pinId} {
+      allow get: if isValidId(pinId) && resource.data.visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isVerifiedUser()
+        && isValidId(pinId)
+        && isValidCommunityPin(incoming(), pinId)
+        && incoming().contributorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(pinId)
+        && isValidCommunityPin(incoming(), pinId)
+        && incoming().contributorId == existing().contributorId
+        && incoming().id == existing().id
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Original contributor can refine pin metadata or photo
+          (
+            existing().contributorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'setName', 'releaseDate', 'releaseYear', 'editionType', 'rarity',
+              'park', 'movieOrShow', 'characters', 'originalRetailPrice', 'currentResellLow',
+              'currentResellHigh', 'lastSoldPrice', 'historySummary', 'imageUrl', 'updatedAt'
+            ])
+          )
+          // Tier 2: Another verified collector can attach a missing photo only when none exists yet
+          || (
+            existing().imageUrl == ''
+            && incoming().diff(existing()).affectedKeys().hasOnly(['imageUrl', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(pinId) && existing().contributorId == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if false;
+
+      // Pillar 6: Isolated PII Subcollection
+      match /private/profile {
+        allow get: if isOwner(userId) && isValidId(userId);
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidUserPrivateProfile(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidUserPrivateProfile(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'photoUrl', 'updatedAt'])
+          && parentUserExists(userId);
+        allow delete: if false;
+      }
+
+      match /collectionItems/{pinDocId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(pinDocId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(pinDocId)
+          && isValidCollectionItem(incoming(), userId, pinDocId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(pinDocId)
+          && isValidCollectionItem(incoming(), userId, pinDocId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().pinId == existing().pinId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['statuses', 'updatedAt'])
+          && parentUserExists(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(pinDocId) && parentUserExists(userId);
+      }
+
+      match /pinboards/{boardId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(boardId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(boardId)
+          && isValidPinBoard(incoming(), userId, boardId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(boardId)
+          && isValidPinBoard(incoming(), userId, boardId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'theme', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['pinIds', 'updatedAt'])
+          )
+          && parentUserExists(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(boardId) && parentUserExists(userId);
+      }
+
+      match /customPins/{pinId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(pinId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(pinId)
+          && isValidCustomPin(incoming(), userId, pinId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(pinId)
+          && isValidCustomPin(incoming(), userId, pinId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'setName', 'releaseDate', 'releaseYear', 'editionType', 'rarity',
+            'park', 'movieOrShow', 'characters', 'originalRetailPrice', 'currentResellLow',
+            'currentResellHigh', 'lastSoldPrice', 'historySummary', 'imageUrl', 'updatedAt'
+          ])
+          && parentUserExists(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(pinId) && parentUserExists(userId);
+      }
+
+      match /scanHistory/{scanId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(scanId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(scanId)
+          && isValidScanHistory(incoming(), userId, scanId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(scanId)
+          && isValidScanHistory(incoming(), userId, scanId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'verdict', 'confidence', 'pinName', 'pinNumber', 'setName', 'franchise',
+            'parkOrOrigin', 'releaseDate', 'editionSize', 'rarity', 'estimatedRetailPrice',
+            'estimatedResellRange', 'estimatedLastSold', 'summary', 'historyNotes', 'updatedAt'
+          ])
+          && parentUserExists(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(scanId) && parentUserExists(userId);
+      }
+
+      match /rsvps/{eventId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(eventId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(eventId)
+          && isValidEventRsvp(incoming(), userId, eventId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(eventId)
+          && isValidEventRsvp(incoming(), userId, eventId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().eventId == existing().eventId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && parentUserExists(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(eventId) && parentUserExists(userId);
+      }
+
+      match /customEvents/{eventId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(eventId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(eventId)
+          && isValidCustomEvent(incoming(), userId, eventId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(eventId)
+          && isValidCustomEvent(incoming(), userId, eventId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'host', 'dateISO', 'displayDate', 'dayOfWeek', 'time',
+            'location', 'country', 'eventType', 'description', 'updatedAt'
+          ])
+          && parentUserExists(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(eventId) && parentUserExists(userId);
+      }
+    }
+  }
+}

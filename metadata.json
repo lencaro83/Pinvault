@@ -1,0 +1,6 @@
+{
+  "name": "PinVault",
+  "description": "Free Disney pin trading companion with live AI counterfeit detection, complete pin database, market pricing, movie and show filters, events, and collection tracking for iOS and Android.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

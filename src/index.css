@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #071024;
+  --bg-surface: #0f1d3d;
+  --bg-elevated: #162852;
+  --border-hairline: rgba(186, 210, 255, 0.13);
+  --border-gold: rgba(230, 188, 92, 0.28);
+  --border-strong: rgba(200, 220, 255, 0.22);
+  --text-primary: #faf6ec;
+  --text-secondary: #b4c4e4;
+  --text-muted: #8ea3c9;
+  --accent-brass: #e6bc5c;
+  --accent-brass-soft: rgba(230, 188, 92, 0.16);
+  --verdict-real: #2ead7a;
+  --verdict-fake: #dc5353;
+  --verdict-warn: #e09f3e;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+    letter-spacing: -0.01em;
+  }
+
+  .font-mono-data {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button, a, select, input, textarea {
+    outline-color: var(--accent-brass);
+  }
+}
+
+/* Subtle classic Disney castle night-sky canvas with delicate pinpoint starlight */
+.disney-night-sky {
+  background-color: #071024;
+  background-image:
+    radial-gradient(ellipse 85% 42% at 50% -6%, rgba(44, 92, 196, 0.28), transparent 68%),
+    radial-gradient(ellipse 48% 28% at 85% 8%, rgba(230, 188, 92, 0.1), transparent 70%),
+    radial-gradient(1px 1px at 12% 14%, rgba(255, 248, 224, 0.55) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 28% 8%, rgba(230, 188, 92, 0.55) 50%, transparent 100%),
+    radial-gradient(1px 1px at 46% 18%, rgba(210, 228, 255, 0.45) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 72% 11%, rgba(255, 248, 224, 0.55) 50%, transparent 100%),
+    radial-gradient(1px 1px at 88% 22%, rgba(230, 188, 92, 0.45) 50%, transparent 100%),
+    radial-gradient(1px 1px at 63% 6%, rgba(210, 228, 255, 0.4) 50%, transparent 100%);
+  background-attachment: fixed;
+}
+
+.storybook-gold-rule {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(230, 188, 92, 0.35) 25%,
+    rgba(248, 222, 152, 0.7) 50%,
+    rgba(230, 188, 92, 0.35) 75%,
+    transparent 100%
+  );
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes scan-line {
+  0%, 100% {
+    transform: translateY(0%);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(230px);
+    opacity: 0.9;
+  }
+}
+
+.animate-scan-line {
+  animation: scan-line 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}

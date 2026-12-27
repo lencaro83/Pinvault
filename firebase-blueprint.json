@@ -1,0 +1,815 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "User Account",
+      "description": "Root non-PII user account anchor document for ownership verification.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "User Private Profile",
+      "description": "Owner-isolated PII record containing user email and avatar URL.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "CollectionItem": {
+      "title": "Collection Item",
+      "description": "Tracks a user's owned, trader, or ISO status for a Disney pin.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pinId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "statuses": {
+          "type": "array",
+          "description": "Bounded list of 1 to 3 collection statuses (owned, trader, iso)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "pinId", "statuses", "createdAt", "updatedAt"]
+    },
+    "PinBoardRecord": {
+      "title": "Pin Board",
+      "description": "A user's custom visual pinboard organizing collected pins.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["cork", "obsidian", "velvet", "slate"]
+        },
+        "pinIds": {
+          "type": "array",
+          "description": "Bounded list of up to 200 pin IDs placed on this pinboard."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "id", "name", "description", "theme", "pinIds", "createdAt", "updatedAt"]
+    },
+    "CustomPinRecord": {
+      "title": "Custom Pin",
+      "description": "User-submitted or scanner-created Disney pin catalog record (no inline base64 blobs).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pinNumber": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "pinventoryCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "enum": ["official", "third_party"]
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "approvedForParkTrading": {
+          "type": "boolean"
+        },
+        "setName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "seriesWave": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "releaseDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "releaseYear": {
+          "type": "number"
+        },
+        "editionType": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "rarity": {
+          "type": "string",
+          "enum": ["Common", "Uncommon", "Rare", "Very Rare", "Grail"]
+        },
+        "park": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "movieOrShow": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "characters": {
+          "type": "array",
+          "description": "Up to 12 character names."
+        },
+        "originalRetailPrice": {
+          "type": "number"
+        },
+        "currentResellLow": {
+          "type": "number"
+        },
+        "currentResellHigh": {
+          "type": "number"
+        },
+        "lastSoldPrice": {
+          "type": "number"
+        },
+        "historySummary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "pinNumber",
+        "pinventoryCode",
+        "title",
+        "category",
+        "manufacturer",
+        "approvedForParkTrading",
+        "setName",
+        "seriesWave",
+        "releaseDate",
+        "releaseYear",
+        "editionType",
+        "rarity",
+        "park",
+        "movieOrShow",
+        "characters",
+        "originalRetailPrice",
+        "currentResellLow",
+        "currentResellHigh",
+        "lastSoldPrice",
+        "historySummary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScanHistoryRecord": {
+      "title": "Scan History Entry",
+      "description": "Compact metadata for an AI pin authentication scan (no base64 images).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["live", "photo"]
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["authentic", "suspicious", "likely_fake", "uncertain"]
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "pinName": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "pinNumber": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "setName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "franchise": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "parkOrOrigin": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "releaseDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "editionSize": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "rarity": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "estimatedRetailPrice": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "estimatedResellRange": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "estimatedLastSold": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "historyNotes": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "scannedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "mode",
+        "verdict",
+        "confidence",
+        "pinName",
+        "pinNumber",
+        "setName",
+        "franchise",
+        "parkOrOrigin",
+        "releaseDate",
+        "editionSize",
+        "rarity",
+        "estimatedRetailPrice",
+        "estimatedResellRange",
+        "estimatedLastSold",
+        "summary",
+        "historyNotes",
+        "scannedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EventRsvpRecord": {
+      "title": "Event RSVP",
+      "description": "Tracks whether a user is going or interested in a pin trading event.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["going", "interested"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "eventId", "status", "createdAt", "updatedAt"]
+    },
+    "CustomEventRecord": {
+      "title": "Custom Trading Event",
+      "description": "A user-created Disney pin trading meetup or release event.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "host": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "dateISO": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "displayDate": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "dayOfWeek": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "time": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "country": {
+          "type": "string",
+          "enum": ["US", "INTL"]
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["Trading Meet", "Convention", "Park Release", "Online Swap"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "accentColor": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "initials": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "title",
+        "host",
+        "dateISO",
+        "displayDate",
+        "dayOfWeek",
+        "time",
+        "location",
+        "country",
+        "eventType",
+        "description",
+        "accentColor",
+        "initials",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityPinRecord": {
+      "title": "Community Shared Pin",
+      "description": "Shared community catalog entry auto-uploaded when a collector scans a new authentic Disney pin so other collectors can identify it.",
+      "type": "object",
+      "properties": {
+        "contributorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pinNumber": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "pinventoryCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "enum": ["official", "third_party"]
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "approvedForParkTrading": {
+          "type": "boolean"
+        },
+        "setName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "seriesWave": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "releaseDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "releaseYear": {
+          "type": "number"
+        },
+        "editionType": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "rarity": {
+          "type": "string",
+          "enum": ["Common", "Uncommon", "Rare", "Very Rare", "Grail"]
+        },
+        "park": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "movieOrShow": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "characters": {
+          "type": "array",
+          "description": "Up to 12 character names."
+        },
+        "originalRetailPrice": {
+          "type": "number"
+        },
+        "currentResellLow": {
+          "type": "number"
+        },
+        "currentResellHigh": {
+          "type": "number"
+        },
+        "lastSoldPrice": {
+          "type": "number"
+        },
+        "historySummary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "tripleVerified": {
+          "type": "boolean"
+        },
+        "verifiedDbCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "contributorId",
+        "id",
+        "pinNumber",
+        "pinventoryCode",
+        "title",
+        "category",
+        "manufacturer",
+        "approvedForParkTrading",
+        "setName",
+        "seriesWave",
+        "releaseDate",
+        "releaseYear",
+        "editionType",
+        "rarity",
+        "park",
+        "movieOrShow",
+        "characters",
+        "originalRetailPrice",
+        "currentResellLow",
+        "currentResellHigh",
+        "lastSoldPrice",
+        "historySummary",
+        "imageUrl",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PinEditRequestRecord": {
+      "title": "Pin Info Change Request",
+      "description": "User-submitted correction request for a Disney pin record awaiting admin approval before updating the shared database.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pinId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pinTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "requesterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "requesterName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "proposedTitle": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "proposedPinNumber": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "proposedReleaseDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "proposedReleaseYear": {
+          "type": "number"
+        },
+        "proposedSetName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "proposedEditionType": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "proposedPark": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "proposedCharacters": {
+          "type": "array",
+          "description": "Up to 12 corrected character names."
+        },
+        "proposedHistorySummary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "sourceProofUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "pinId",
+        "pinTitle",
+        "requesterId",
+        "requesterName",
+        "status",
+        "proposedTitle",
+        "proposedPinNumber",
+        "proposedReleaseDate",
+        "proposedReleaseYear",
+        "proposedSetName",
+        "proposedEditionType",
+        "proposedPark",
+        "proposedCharacters",
+        "proposedHistorySummary",
+        "sourceProofUrl",
+        "reason",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Root user account anchor document for owner identity and Master Gate verification."
+    },
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Owner-only private profile isolating PII (email and avatar URL)."
+    },
+    "/users/{userId}/collectionItems/{pinDocId}": {
+      "schema": { "$ref": "#/entities/CollectionItem" },
+      "description": "User's owned, trader, and ISO pin collection entries."
+    },
+    "/users/{userId}/pinboards/{boardId}": {
+      "schema": { "$ref": "#/entities/PinBoardRecord" },
+      "description": "User's custom visual pinboards and their ordered pin IDs."
+    },
+    "/users/{userId}/customPins/{pinId}": {
+      "schema": { "$ref": "#/entities/CustomPinRecord" },
+      "description": "User-submitted and scanner-created custom pin metadata."
+    },
+    "/users/{userId}/scanHistory/{scanId}": {
+      "schema": { "$ref": "#/entities/ScanHistoryRecord" },
+      "description": "User's saved AI pin scan history metadata."
+    },
+    "/users/{userId}/rsvps/{eventId}": {
+      "schema": { "$ref": "#/entities/EventRsvpRecord" },
+      "description": "User's event RSVPs (going or interested)."
+    },
+    "/users/{userId}/customEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/CustomEventRecord" },
+      "description": "User-created pin trading events."
+    },
+    "/communityPins/{pinId}": {
+      "schema": { "$ref": "#/entities/CommunityPinRecord" },
+      "description": "Shared pin catalog populated by admin or triple-verified scans across 3+ external pin databases."
+    },
+    "/pinEditRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/PinEditRequestRecord" },
+      "description": "Collector-submitted pin info correction requests reviewed and approved by the app admin."
+    }
+  }
+}
